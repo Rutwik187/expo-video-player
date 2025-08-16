@@ -195,6 +195,33 @@ export const NativeVideoPlayerWithASS: React.FC<
   }, [isPlaying, player]);
 
   /**
+   * Skip forward by specified seconds
+   */
+  const skipForward = useCallback(
+    (seconds: number = 10) => {
+      const newTime = Math.min(
+        player.currentTime + seconds,
+        player.duration || 0
+      );
+      player.currentTime = newTime;
+      showControls();
+    },
+    [player]
+  );
+
+  /**
+   * Skip backward by specified seconds
+   */
+  const skipBackward = useCallback(
+    (seconds: number = 10) => {
+      const newTime = Math.max(player.currentTime - seconds, 0);
+      player.currentTime = newTime;
+      showControls();
+    },
+    [player]
+  );
+
+  /**
    * Toggle subtitle visibility
    */
   const toggleSubtitles = useCallback(() => {
@@ -249,16 +276,27 @@ export const NativeVideoPlayerWithASS: React.FC<
   }));
 
   /**
-   * Memoized responsive video dimensions
+   * Memoized responsive video dimensions - Portrait orientation
    */
   const videoContainerStyle = useMemo(
     () => ({
       width: dimensions.width,
       height:
         Platform.OS === "web"
-          ? Math.min(dimensions.height * 0.8, dimensions.width * 0.5625)
-          : dimensions.width * 0.5625,
+          ? Math.min(dimensions.height * 0.85, dimensions.width * 1.4)
+          : dimensions.width * 1.4, // Portrait aspect ratio (9:16 approx)
+      maxHeight: dimensions.height * 0.9,
       backgroundColor: "#000",
+      borderRadius: 12,
+      overflow: "hidden" as const,
+      shadowColor: "#000",
+      shadowOffset: {
+        width: 0,
+        height: 4,
+      },
+      shadowOpacity: 0.3,
+      shadowRadius: 8,
+      elevation: 10,
     }),
     [dimensions.width, dimensions.height]
   );
@@ -319,6 +357,15 @@ export const NativeVideoPlayerWithASS: React.FC<
           >
             {/* Main Control Row */}
             <View style={styles.mainControls}>
+              {/* Backward Button */}
+              <TouchableOpacity
+                style={styles.skipButton}
+                onPress={() => skipBackward(10)}
+              >
+                <Ionicons name="play-back" size={28} color="#fff" />
+                <Text style={styles.skipText}>10s</Text>
+              </TouchableOpacity>
+
               {/* Play/Pause Button */}
               <TouchableOpacity
                 style={styles.playButton}
@@ -326,11 +373,23 @@ export const NativeVideoPlayerWithASS: React.FC<
               >
                 <Ionicons
                   name={isPlaying ? "pause" : "play"}
-                  size={40}
+                  size={48}
                   color="#fff"
                 />
               </TouchableOpacity>
 
+              {/* Forward Button */}
+              <TouchableOpacity
+                style={styles.skipButton}
+                onPress={() => skipForward(10)}
+              >
+                <Ionicons name="play-forward" size={28} color="#fff" />
+                <Text style={styles.skipText}>10s</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Secondary Control Row */}
+            <View style={styles.secondaryControls}>
               {/* Time Display */}
               <View style={styles.timeContainer}>
                 <Text style={styles.timeText}>
@@ -387,11 +446,14 @@ export const NativeVideoPlayerWithASS: React.FC<
 const styles = StyleSheet.create({
   container: {
     backgroundColor: "#000",
+    alignItems: "center",
+    paddingVertical: 20,
   },
   videoContainer: {
     position: "relative",
     justifyContent: "center",
     alignItems: "center",
+    margin: 10,
   },
   video: {
     width: "100%",
@@ -414,22 +476,53 @@ const styles = StyleSheet.create({
   },
   controlsContainer: {
     position: "absolute",
-    bottom: 20,
-    left: 20,
-    right: 20,
-    backgroundColor: "rgba(0, 0, 0, 0.8)",
-    borderRadius: 15,
-    paddingHorizontal: 15,
-    paddingVertical: 12,
+    bottom: 30,
+    left: 25,
+    right: 25,
+    backgroundColor: "rgba(0, 0, 0, 0.9)",
+    borderRadius: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 8,
   },
   mainControls: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 8,
+    justifyContent: "center",
+    marginBottom: 12,
   },
   playButton: {
-    marginRight: 15,
-    padding: 5,
+    backgroundColor: "rgba(255, 255, 255, 0.1)",
+    borderRadius: 40,
+    padding: 12,
+    marginHorizontal: 20,
+  },
+  skipButton: {
+    backgroundColor: "rgba(255, 255, 255, 0.05)",
+    borderRadius: 30,
+    padding: 10,
+    alignItems: "center",
+    minWidth: 60,
+  },
+  skipText: {
+    color: "#fff",
+    fontSize: 10,
+    fontWeight: "600",
+    marginTop: 2,
+    opacity: 0.8,
+  },
+  secondaryControls: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 8,
   },
   timeContainer: {
     flex: 1,
@@ -437,37 +530,53 @@ const styles = StyleSheet.create({
   },
   timeText: {
     color: "#fff",
-    fontSize: 14,
-    fontWeight: "500",
+    fontSize: 16,
+    fontWeight: "600",
+    letterSpacing: 0.5,
   },
   subtitleButton: {
-    marginLeft: 15,
-    padding: 5,
+    backgroundColor: "rgba(255, 255, 255, 0.05)",
+    borderRadius: 20,
+    padding: 8,
   },
   progressContainer: {
     width: "100%",
-    height: 20,
+    height: 24,
     justifyContent: "center",
+    paddingHorizontal: 2,
   },
   progressBar: {
     width: "100%",
-    height: 4,
-    backgroundColor: "rgba(255, 255, 255, 0.3)",
-    borderRadius: 2,
+    height: 6,
+    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    borderRadius: 3,
   },
   progressFill: {
     height: "100%",
-    backgroundColor: "#4CAF50",
-    borderRadius: 2,
+    backgroundColor: "#FF6B6B",
+    borderRadius: 3,
+    shadowColor: "#FF6B6B",
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.5,
+    shadowRadius: 2,
+    elevation: 3,
   },
   infoContainer: {
-    padding: 15,
-    backgroundColor: "#f5f5f5",
+    marginTop: 15,
+    padding: 12,
+    backgroundColor: "rgba(255, 255, 255, 0.1)",
+    borderRadius: 8,
+    marginHorizontal: 20,
   },
   infoText: {
     fontSize: 12,
-    color: "#666",
+    color: "#fff",
     textAlign: "center",
+    opacity: 0.7,
+    fontWeight: "500",
   },
   errorContainer: {
     flex: 1,
